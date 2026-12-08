@@ -156,6 +156,13 @@ function BookParcelPage() {
         return
       }
 
+      if (err.response?.status === 403) {
+        setError(
+          'Only customer accounts can book parcels. Please log in with a customer account.'
+        )
+        return
+      }
+
       setError(
         err.response?.data?.message ||
           'Unable to book parcel. Please try again.'

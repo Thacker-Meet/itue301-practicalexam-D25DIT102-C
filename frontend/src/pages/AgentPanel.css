@@ -1,44 +1,207 @@
-.agent-card {
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
+.agent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
   border-top: 4px solid var(--primary);
   border-radius: 12px;
-  padding: 2rem;
+  padding: 1.25rem 1.4rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.agent-header .page-subtitle {
+  margin-bottom: 0;
+}
+
+.agent-filter-control {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.agent-filter-control label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-body);
+  white-space: nowrap;
+}
+
+.agent-filter-control select {
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background-color: var(--bg-subtle);
+  color: var(--text-main);
+  font-weight: 500;
+}
+
+.agent-filter-control select:focus {
+  outline: none;
+  background-color: var(--bg-surface);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.agent-empty-state {
+  background-color: var(--bg-surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.agent-parcels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.25rem;
+}
+
+.agent-parcel-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.9rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.agent-parcel-card:hover {
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-md);
 }
 
-.agent-card h1 {
-  font-size: 1.6rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: var(--text-main);
-  margin-bottom: 0.4rem;
+.agent-parcel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
 }
 
-.placeholder-box {
+.agent-parcel-number {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-main);
   background-color: var(--bg-subtle);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--primary);
-  border-radius: 8px;
-  padding: 1.25rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 6px;
 }
 
-.placeholder-box h2 {
-  font-size: 1.05rem;
+.agent-status-badge {
+  display: inline-block;
+  padding: 0.25rem 0.72rem;
+  border-radius: 9999px;
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.status-blue {
+  background-color: #2563eb;
+}
+
+.status-orange {
+  background-color: #d97706;
+}
+
+.status-purple {
+  background-color: #7c3aed;
+}
+
+.status-green {
+  background-color: #16a34a;
+}
+
+.status-grey {
+  background-color: #64748b;
+}
+
+.agent-parcel-body {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+}
+
+.agent-parcel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.agent-parcel-row-last {
+  border-bottom: none;
+  padding-bottom: 0.1rem;
+}
+
+.agent-label {
+  color: var(--text-light);
+  font-weight: 500;
+}
+
+.agent-value {
   color: var(--text-main);
-  margin-bottom: 0.4rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  text-align: right;
 }
 
-.placeholder-box p {
-  font-size: 0.92rem;
-  color: var(--text-muted);
+.agent-service-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.agent-express-tag {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.agent-charge {
+  color: var(--text-main);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.agent-parcel-footer {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid #f1f5f9;
 }
 
 @media (max-width: 640px) {
-  .agent-card {
-    padding: 1.4rem;
+  .agent-header {
+    padding: 1.1rem;
+  }
+
+  .agent-filter-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .agent-filter-control select {
+    flex: 1;
   }
 }

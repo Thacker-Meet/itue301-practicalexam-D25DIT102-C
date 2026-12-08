@@ -50,7 +50,13 @@ function MyParcelsPage() {
         }
 
         if (isMounted) {
-          setError('Unable to load your parcels. Please try again.')
+          if (err.response?.status === 403) {
+            setError(
+              'My Parcels is for customer accounts only. Use Agent Panel for agent operations.'
+            )
+          } else {
+            setError('Unable to load your parcels. Please try again.')
+          }
         }
       } finally {
         if (isMounted) {

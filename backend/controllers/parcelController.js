@@ -70,6 +70,22 @@ export async function bookParcel(req, res, next) {
   }
 }
 
+export async function getAllParcels(req, res, next) {
+  try {
+    const parcels = await Parcel.find()
+      .sort({ createdAt: -1 })
+      .populate('originHubId', 'name city')
+      .populate('customerId', 'name email')
+
+    return res.status(200).json({
+      success: true,
+      parcels,
+    })
+  } catch (error) {
+    return next(error)
+  }
+}
+
 export async function getMyParcels(req, res, next) {
   try {
     const parcels = await Parcel.find({
