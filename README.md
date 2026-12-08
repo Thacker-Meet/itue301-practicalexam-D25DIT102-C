@@ -124,8 +124,67 @@ All frontend requests use `VITE_API_URL=http://localhost:5000/api/v1` with relat
 - **Cancel Parcel (`PATCH /parcels/:id/cancel`):** `{ "success": true, "parcel": { "_id": "...", "trackingId": "...", "status": "cancelled", ... } }`
 - **Error Responses:** `{ "success": false, "message": "Human-readable error message" }`
 
-### Task 3
-_Reserved for Task 3 implementation details._
+### Task 3: Express REST API, Middleware Pipeline and JWT Authentication
+
+Implemented the Node.js / Express.js REST API using ES modules, MongoDB with Mongoose (`Customer`, `Hub`, and `Parcel` collections), custom middleware pipeline, bcrypt password hashing, and 1-hour JWT authentication.
+
+#### API Endpoints
+
+| # | Method & Endpoint | Access | Middleware Pipeline | Description |
+|---|---|---|---|---|
+| 1 | `POST /api/v1/auth/register` | Public | — | Register a new customer (`role` always `"customer"`, 10-round bcrypt hash) |
+| 2 | `POST /api/v1/auth/login` | Public | — | Authenticate user and issue 1-hour JWT (`{ id, role }`) |
+| 3 | `GET /api/v1/hubs` | Public | — | Retrieve all courier hubs (operational and non-operational) |
+| 4 | `PATCH /api/v1/hubs/:id` | Agent only | `authGuard`, `authorize("agent")` | Toggle a hub's `isOperational` flag |
+| 5 | `POST /api/v1/parcels` | Customer only | `authGuard`, `authorize("customer")`, `validateParcel` | Book a parcel with server-calculated charge and `SP-...` `trackingId` |
+| 6 | `GET /api/v1/parcels/my` | Customer only | `authGuard`, `authorize("customer")` | List logged-in customer's parcels sorted newest first |
+| 7 | `PATCH /api/v1/parcels/:id/cancel` | Parcel owner (`customer`) | `authGuard`, `authorize("customer")` | Atomically cancel a `booked` parcel owned by the requester |
+| 8 | `PATCH /api/v1/parcels/:id/status` | Agent only | `authGuard`, `authorize("agent")` | Atomically advance status (`booked` → `in-transit` → `out-for-delivery` → `delivered`) |
+
+*(Health check preserved at `GET /api/v1/health`.)*
+
+#### Middleware Pipeline Order (`backend/server.js`)
+
+1. `requestLogger` — Global timing logger using `Date.now()` and `res.on("finish")` to log `[METHOD] [PATH] [STATUS] [TIME ms]`.
+2. `cors` — Allows `http://localhost:5173` (Vite dev) and `http://localhost:4173` (Vite preview) with `Content-Type` and `Authorization` headers.
+3. `express.json()` — Parses incoming JSON request bodies.
+4. Route mounts: `/api/v1/auth`, `/api/v1/hubs`, `/api/v1/parcels` (with route-level `authGuard`, `authorize(...roles)`, and `validateParcel` executed before DB queries).
+5. `notFound` — Returns HTTP `404` `{ success: false, message: "Route not found" }` for unmatched paths.
+6. `errorHandler` — Global 4-parameter `(err, req, res, next)` handler returning structured JSON for invalid JSON (`400`), Mongoose `ValidationError` (`400`), `CastError` (`400`), duplicate key `11000` (`409`), and unexpected errors (`500`).
+
+#### Authentication & Password Security
+
+- **Password Hashing:** `bcrypt.hash(password, 10)` hashes passwords before saving; `Customer.password` has `select: false` so hashes are never returned in responses. Login explicitly calls `.select("+password")` and verifies with `bcrypt.compare()`.
+- **JWT Process:** `POST /api/v1/auth/login` signs `{ id: customer._id.toString(), role: customer.role }` with `process.env.JWT_SECRET` and `{ expiresIn: "1h" }`. Protected routes require `Authorization: Bearer <token>`, verified by `authGuard` before setting `req.user`.
+
+#### Local MongoDB & MongoDB Compass Setup
+
+1. Ensure local **MongoDB Community Server** is running on `127.0.0.1:27017` (`backend/.env` uses `MONGO_URI=mongodb://127.0.0.1:27017/swiftparcel`).
+   - On Windows, start the service if needed with `net start MongoDB` (in an Administrator prompt) or via **Services** (`MongoDB Server`).
+2. Seed the initial hubs (idempotent — preserves existing documents):
+   ```bash
+   cd backend
+   node scripts/seedHubs.js
+   ```
+3. Open **MongoDB Compass** and connect to:
+   ```
+   mongodb://127.0.0.1:27017
+   ```
+4. Select database **`swiftparcel`**. Collections are created automatically when documents are inserted (`Customer`, `Hub`, `Parcel`).
+5. **Create an agent account for testing:**
+   1. Register a normal customer via `POST /api/v1/auth/register` (or the frontend registration form).
+   2. Open the **`Customer`** collection in MongoDB Compass and locate the customer document.
+   3. Edit the `role` field from `"customer"` to `"agent"` and save the document.
+   4. Log in again via `POST /api/v1/auth/login` to receive a new JWT with `role: "agent"`.
+
+#### Postman Testing
+
+Import `evidence/SwiftParcel.postman_collection.json` into Postman. The collection uses variables (`baseUrl`, `customerToken`, `otherCustomerToken`, `agentToken`, `hubId`, `parcelId`) and test scripts that automatically store returned tokens, operational `hubId`, and `parcelId`, covering all 8 endpoints plus negative test cases (`400`, `401`, `403`, `404`, `409`).
+
+#### Richardson Maturity Model
+
+The SwiftParcel API reaches Richardson Maturity Model Level 2 because it exposes resource-based URLs and uses appropriate HTTP methods and status codes.
+It does not reach Level 3 because it does not provide HATEOAS hypermedia links.
 
 ### Task 4
 _Reserved for Task 4 implementation details._
