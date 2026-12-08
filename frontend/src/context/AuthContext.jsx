@@ -1,4 +1,4 @@
-import { createContext, useState } from 'react'
+import { createContext, useCallback, useState } from 'react'
 
 const AUTH_STORAGE_KEY = 'swiftparcel_auth'
 
@@ -36,36 +36,41 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(initialAuth.token)
   const [role, setRole] = useState(initialAuth.role)
 
-  function login(customerDetails, authToken, userRole) {
-    // Strip any accidental password field so credentials are never stored in state or localStorage
+  const login = useCallback((customerDetails, authToken, userRole) => {
+    const resolvedRole = userRole || customerDetails?.role || 'customer'
+
+    // Strip any password field so credentials are never stored in state or localStorage
     const safeCustomer = customerDetails
       ? {
-          id: customerDetails.id,
+          _id: customerDetails._id || customerDetails.id,
+          id: customerDetails.id || customerDetails._id,
           name: customerDetails.name,
           email: customerDetails.email,
+          phone: customerDetails.phone,
+          role: resolvedRole,
         }
       : null
 
     setCustomer(safeCustomer)
     setToken(authToken)
-    setRole(userRole)
+    setRole(resolvedRole)
 
     localStorage.setItem(
       AUTH_STORAGE_KEY,
       JSON.stringify({
         customer: safeCustomer,
         token: authToken,
-        role: userRole,
+        role: resolvedRole,
       })
     )
-  }
+  }, [])
 
-  function logout() {
+  const logout = useCallback(() => {
     setCustomer(null)
     setToken(null)
     setRole(null)
     localStorage.removeItem(AUTH_STORAGE_KEY)
-  }
+  }, [])
 
   return (
     <AuthContext.Provider value={{ customer, token, role, login, logout }}>

@@ -4,31 +4,35 @@
   padding-top: 1rem;
 }
 
-.dev-auth-box {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px dashed #cbd5e1;
-}
-
-.dev-auth-title {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #334155;
-  margin-bottom: 0.25rem;
-}
-
-.dev-auth-note {
-  font-size: 0.82rem;
-  color: #64748b;
-  margin-bottom: 0.75rem;
-}
-
-.dev-auth-actions {
+.auth-toggle {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  color: #475569;
   flex-wrap: wrap;
 }
 
-.dev-auth-actions .btn {
-  flex: 1;
+.btn-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #2563eb;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+  color: #1d4ed8;
+}
+
+.btn-link:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
 }

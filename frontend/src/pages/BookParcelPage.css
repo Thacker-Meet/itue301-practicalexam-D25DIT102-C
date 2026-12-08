@@ -20,3 +20,8 @@
   font-size: 0.9rem;
   color: #64748b;
 }
+
+.booking-success-title {
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}

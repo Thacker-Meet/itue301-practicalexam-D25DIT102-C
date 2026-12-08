@@ -1,88 +1,178 @@
-import { useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import ParcelCard from '../components/ParcelCard.jsx'
+import { AuthContext } from '../context/AuthContext.jsx'
+import api from '../services/api.js'
 import './MyParcelsPage.css'
 
-// TEMPORARY DEVELOPMENT DATA (Task 1): Remove in Task 2 and replace with real API responses.
-const TEMP_SAMPLE_PARCELS = [
-  {
-    trackingId: 'SP-2026-1001',
-    destinationCity: 'Mumbai',
-    weightKg: 2,
-    serviceType: 'express',
-    status: 'booked',
-    charge: 135,
-  },
-  {
-    trackingId: 'SP-2026-1002',
-    destinationCity: 'Bengaluru',
-    weightKg: 5,
-    serviceType: 'standard',
-    status: 'in-transit',
-    charge: 150,
-  },
-  {
-    trackingId: 'SP-2026-1003',
-    destinationCity: 'Delhi',
-    weightKg: 3.5,
-    serviceType: 'express',
-    status: 'out-for-delivery',
-    charge: 180,
-  },
-  {
-    trackingId: 'SP-2026-1004',
-    destinationCity: 'Pune',
-    weightKg: 1.5,
-    serviceType: 'standard',
-    status: 'delivered',
-    charge: 80,
-  },
-  {
-    trackingId: 'SP-2026-1005',
-    destinationCity: 'Jaipur',
-    weightKg: 4,
-    serviceType: 'standard',
-    status: 'cancelled',
-    charge: 130,
-  },
+const STATUS_FILTER_OPTIONS = [
+  'All',
+  'booked',
+  'in-transit',
+  'out-for-delivery',
+  'delivered',
+  'cancelled',
 ]
 
 function MyParcelsPage() {
-  // Temporary sample parcels state for Task 1 UI demonstration
-  const [parcels, setParcels] = useState(TEMP_SAMPLE_PARCELS)
+  const { token, logout } = useContext(AuthContext)
+  const navigate = useNavigate()
 
-  function handleCancel(trackingId) {
-    setParcels((prevParcels) =>
-      prevParcels.map((parcel) =>
-        parcel.trackingId === trackingId && parcel.status === 'booked'
-          ? { ...parcel, status: 'cancelled' }
-          : parcel
-      )
+  const [parcels, setParcels] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [statusFilter, setStatusFilter] = useState('All')
+
+  useEffect(() => {
+    let isMounted = true
+
+    async function fetchMyParcels() {
+      setLoading(true)
+      setError('')
+
+      try {
+        const response = await api.get('/parcels/my', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+
+        if (isMounted) {
+          setParcels(response.data?.parcels || [])
+        }
+      } catch (err) {
+        if (err.response?.status === 401) {
+          logout()
+          navigate('/', { replace: true })
+          return
+        }
+
+        if (isMounted) {
+          setError('Unable to load your parcels. Please try again.')
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    fetchMyParcels()
+
+    return () => {
+      isMounted = false
+    }
+  }, [token, logout, navigate])
+
+  async function handleCancel(trackingId) {
+    const targetParcel = parcels.find(
+      (parcel) => parcel.trackingId === trackingId
     )
+    if (!targetParcel || !targetParcel._id) {
+      setError('Unable to cancel parcel. Parcel record not found.')
+      return
+    }
+
+    setError('')
+
+    try {
+      const response = await api.patch(
+        `/parcels/${targetParcel._id}/cancel`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      )
+
+      const updatedParcel = response.data?.parcel
+      if (updatedParcel) {
+        setParcels((prev) =>
+          prev.map((parcel) =>
+            parcel._id === updatedParcel._id ? updatedParcel : parcel
+          )
+        )
+      }
+    } catch (err) {
+      if (err.response?.status === 401) {
+        logout()
+        navigate('/', { replace: true })
+        return
+      }
+
+      setError(
+        err.response?.data?.message ||
+          'Unable to cancel parcel. Please try again.'
+      )
+    }
   }
+
+  const filteredParcels =
+    statusFilter === 'All'
+      ? parcels
+      : parcels.filter((parcel) => parcel.status === statusFilter)
 
   return (
     <section className="page-section">
-      <div className="page-header">
-        <h1>My Parcels</h1>
-        <p className="page-subtitle">
-          Track your booked shipments or cancel pending bookings.
-        </p>
+      <div className="page-header parcels-header">
+        <div>
+          <h1>My Parcels</h1>
+          <p className="page-subtitle">
+            Track your booked shipments or cancel pending bookings.
+          </p>
+        </div>
+
+        <div className="filter-control">
+          <label htmlFor="status-filter">Filter by status:</label>
+          <select
+            id="status-filter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            {STATUS_FILTER_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      <div className="parcels-grid">
-        {parcels.map((parcel) => (
-          <ParcelCard
-            key={parcel.trackingId}
-            trackingId={parcel.trackingId}
-            destinationCity={parcel.destinationCity}
-            weightKg={parcel.weightKg}
-            serviceType={parcel.serviceType}
-            status={parcel.status}
-            charge={parcel.charge}
-            onCancel={handleCancel}
-          />
-        ))}
-      </div>
+      {loading && (
+        <div className="alert alert-info" role="status">
+          Loading your parcels...
+        </div>
+      )}
+
+      {error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && filteredParcels.length === 0 && (
+        <div className="empty-state">
+          <p>No parcels found.</p>
+        </div>
+      )}
+
+      {!loading && filteredParcels.length > 0 && (
+        <div className="parcels-grid">
+          {filteredParcels.map((parcel) => (
+            <ParcelCard
+              key={parcel.trackingId}
+              trackingId={parcel.trackingId}
+              destinationCity={parcel.destinationCity}
+              weightKg={parcel.weightKg}
+              serviceType={parcel.serviceType}
+              status={parcel.status}
+              charge={parcel.charge}
+              onCancel={handleCancel}
+            />
+          ))}
+        </div>
+      )}
     </section>
   )
 }

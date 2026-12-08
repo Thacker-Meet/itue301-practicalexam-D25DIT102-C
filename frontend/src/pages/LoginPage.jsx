@@ -1,19 +1,28 @@
 import { useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AuthContext } from '../context/AuthContext.jsx'
+import api from '../services/api.js'
 import './LoginPage.css'
 
 function LoginPage() {
   const { login } = useContext(AuthContext)
   const navigate = useNavigate()
 
+  const [isRegisterMode, setIsRegisterMode] = useState(false)
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [phone, setPhone] = useState('')
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
 
   function validateForm() {
-    const trimmedEmail = email.trim()
+    if (isRegisterMode && !name.trim()) {
+      return 'Full name is required.'
+    }
 
+    const trimmedEmail = email.trim()
     if (!trimmedEmail) {
       return 'Email address is required.'
     }
@@ -26,78 +35,105 @@ function LoginPage() {
       return 'Password is required.'
     }
 
-    if (password.length < 6) {
+    if (isRegisterMode && password.length < 6) {
       return 'Password must be at least 6 characters long.'
+    }
+
+    if (isRegisterMode) {
+      const trimmedPhone = phone.trim()
+      if (!trimmedPhone) {
+        return 'Phone number is required.'
+      }
+      if (!/^[0-9+\-\s]{7,15}$/.test(trimmedPhone)) {
+        return 'Please enter a valid phone number.'
+      }
     }
 
     return ''
   }
 
-  function handleSubmit(event) {
+  function handleModeToggle() {
+    setIsRegisterMode((prev) => !prev)
+    setError('')
+    setSuccessMessage('')
+  }
+
+  async function handleSubmit(event) {
     event.preventDefault()
 
     const validationError = validateForm()
     if (validationError) {
       setError(validationError)
+      setSuccessMessage('')
       return
     }
 
+    setLoading(true)
     setError('')
+    setSuccessMessage('')
 
-    // TODO (Task 2): Replace this temporary development mock login with a real
-    // POST /api/v1/auth/login API call and store the returned JWT and user profile.
-    const emailPrefix = email.trim().split('@')[0]
-    const displayName = emailPrefix.charAt(0).toUpperCase() + emailPrefix.slice(1)
+    try {
+      if (isRegisterMode) {
+        const response = await api.post('/auth/register', {
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          phone: phone.trim(),
+        })
 
-    login(
-      {
-        id: 'temp-customer-1',
-        name: displayName,
+        const { token, customer } = response.data || {}
+        if (token && customer) {
+          const userRole = customer.role || 'customer'
+          login(customer, token, userRole)
+          navigate(userRole === 'agent' ? '/agent' : '/my-parcels')
+          return
+        }
+
+        setIsRegisterMode(false)
+        setPassword('')
+        setSuccessMessage('Registration successful! Please log in.')
+        return
+      }
+
+      const response = await api.post('/auth/login', {
         email: email.trim(),
-      },
-      'temp-dev-token-customer',
-      'customer'
-    )
+        password,
+      })
 
-    navigate('/my-parcels')
-  }
+      const { token, customer } = response.data || {}
+      if (!token || !customer) {
+        setError('Unexpected response from server. Please try again.')
+        return
+      }
 
-  // TEMPORARY DEVELOPMENT-ONLY HELPER (Task 1): Remove in Task 2 when real login API is ready.
-  function handleTemporaryRoleLogin(testRole) {
-    setError('')
-
-    if (testRole === 'agent') {
-      login(
-        {
-          id: 'temp-agent-1',
-          name: 'Riya Sharma (Agent)',
-          email: 'agent@swiftparcel.test',
-        },
-        'temp-dev-token-agent',
-        'agent'
+      const userRole = customer.role
+      login(customer, token, userRole)
+      navigate(userRole === 'agent' ? '/agent' : '/my-parcels')
+    } catch (err) {
+      const serverMessage = err.response?.data?.message
+      setError(
+        serverMessage ||
+          (isRegisterMode
+            ? 'Registration failed. Please check your details and try again.'
+            : 'Login failed. Please check your credentials and try again.')
       )
-      navigate('/agent')
-      return
+    } finally {
+      setLoading(false)
     }
-
-    login(
-      {
-        id: 'temp-customer-1',
-        name: 'Aarav Patel',
-        email: 'customer@swiftparcel.test',
-      },
-      'temp-dev-token-customer',
-      'customer'
-    )
-    navigate('/my-parcels')
   }
 
   return (
     <section className="page-section auth-section">
       <div className="form-card">
-        <h1>Login to SwiftParcel</h1>
+        <h1>
+          {isRegisterMode
+            ? 'Create a SwiftParcel Account'
+            : 'Login to SwiftParcel'}
+        </h1>
         <p className="page-subtitle">
-          Sign in to book new parcels and track your deliveries.
+          {isRegisterMode
+            ? 'Register as a customer to book and track your parcels.'
+            : 'Sign in to book new parcels and track your deliveries.'}
         </p>
 
         {error && (
@@ -106,7 +142,27 @@ function LoginPage() {
           </div>
         )}
 
+        {successMessage && (
+          <div className="alert alert-success" role="status">
+            {successMessage}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} noValidate>
+          {isRegisterMode && (
+            <div className="form-group">
+              <label htmlFor="register-name">Full Name</label>
+              <input
+                id="register-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Aarav Patel"
+                autoComplete="name"
+              />
+            </div>
+          )}
+
           <div className="form-group">
             <label htmlFor="login-email">Email</label>
             <input
@@ -114,7 +170,7 @@ function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder="customer@example.com"
               autoComplete="email"
             />
           </div>
@@ -127,39 +183,55 @@ function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              autoComplete="current-password"
+              autoComplete={
+                isRegisterMode ? 'new-password' : 'current-password'
+              }
             />
           </div>
 
-          <button type="submit" className="btn btn-primary btn-full">
-            Login
+          {isRegisterMode && (
+            <div className="form-group">
+              <label htmlFor="register-phone">Phone Number</label>
+              <input
+                id="register-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="9876543210"
+                autoComplete="tel"
+              />
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="btn btn-primary btn-full"
+            disabled={loading}
+          >
+            {loading
+              ? isRegisterMode
+                ? 'Creating account...'
+                : 'Logging in...'
+              : isRegisterMode
+                ? 'Register'
+                : 'Login'}
           </button>
         </form>
 
-        {/* TEMPORARY DEVELOPMENT-ONLY CONTROLS: Remove in Task 2 */}
-        <div className="dev-auth-box">
-          <p className="dev-auth-title">
-            Temporary Development Login (Task 1 Only)
-          </p>
-          <p className="dev-auth-note">
-            Mock controls for testing protected routes before Task 2 JWT API integration.
-          </p>
-          <div className="dev-auth-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => handleTemporaryRoleLogin('customer')}
-            >
-              Test as Customer
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => handleTemporaryRoleLogin('agent')}
-            >
-              Test as Agent
-            </button>
-          </div>
+        <div className="auth-toggle">
+          <span>
+            {isRegisterMode
+              ? 'Already have an account?'
+              : 'New to SwiftParcel?'}
+          </span>
+          <button
+            type="button"
+            className="btn-link"
+            onClick={handleModeToggle}
+            disabled={loading}
+          >
+            {isRegisterMode ? 'Login here' : 'Create an account'}
+          </button>
         </div>
       </div>
     </section>
