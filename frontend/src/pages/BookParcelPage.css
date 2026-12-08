@@ -1,0 +1,22 @@
+.booking-card {
+  max-width: 540px;
+}
+
+.estimate-box {
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.estimate-value {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.estimate-placeholder {
+  font-size: 0.9rem;
+  color: #64748b;
+}
