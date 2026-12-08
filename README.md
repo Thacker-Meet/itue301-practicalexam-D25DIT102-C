@@ -164,7 +164,7 @@ Implemented the Node.js / Express.js REST API using ES modules, MongoDB with Mon
 2. Seed the initial hubs (idempotent — preserves existing documents):
    ```bash
    cd backend
-   node scripts/seedHubs.js
+   node scripts/seed.js
    ```
 3. Open **MongoDB Compass** and connect to:
    ```
@@ -186,8 +186,39 @@ Import `evidence/SwiftParcel.postman_collection.json` into Postman. The collecti
 The SwiftParcel API reaches Richardson Maturity Model Level 2 because it exposes resource-based URLs and uses appropriate HTTP methods and status codes.
 It does not reach Level 3 because it does not provide HATEOAS hypermedia links.
 
-### Task 4
-_Reserved for Task 4 implementation details._
+### Task 4: MongoDB + Mongoose Schema Design, Validation and Business Rules
+
+Verified and completed the MongoDB schema architecture, database indexes, seed script, and server-side business rules using local MongoDB Community Server (`mongodb://127.0.0.1:27017/swiftparcel`):
+
+#### Mongoose Schemas & Exact Collection Names
+
+All three schemas enable `timestamps: true` (`createdAt`, `updatedAt`) and disable Mongoose pluralization using explicit collection names:
+
+1. **`Customer` (`backend/models/Customer.js` → collection `Customer`):**
+   - `name` (`String`, required), `email` (`String`, required, unique index `email_1`, lowercase, trimmed), `password` (`String`, required, `select: false`), `phone` (`String`), `role` (`enum: ["customer", "agent", "admin"]`, default `"customer"`).
+2. **`Hub` (`backend/models/Hub.js` → collection `Hub`):**
+   - `name` (`String`, required), `city` (`String`, required), `pincode` (`String`, required, `/^\d{6}$/`), `isOperational` (`Boolean`, default `true`).
+3. **`Parcel` (`backend/models/Parcel.js` → collection `Parcel`):**
+   - `trackingId` (`String`, required, unique index `trackingId_1`), `customerId` (`ObjectId` ref `Customer`, required), `originHubId` (`ObjectId` ref `Hub`, required), `destinationCity` (`String`, required), `weightKg` (`Number`, required, `min: 0.1`, `max: 30`), `serviceType` (`enum: ["standard", "express"]`, default `"standard"`), `charge` (`Number`, `min: 0`), `status` (`enum: ["booked", "in-transit", "out-for-delivery", "delivered", "cancelled"]`, default `"booked"`).
+   - **Compound Index (`customerId_1_createdAt_-1`):** `parcelSchema.index({ customerId: 1, createdAt: -1 })` optimizes `GET /api/v1/parcels/my` queries sorting a customer's parcels newest-first with populated `originHubId` (`name`, `city`).
+
+#### Business Rules, Validation & Error Handling
+
+- **Server-Side Charge Rule (`POST /api/v1/parcels`):** Computes `charge = Math.round((50 + 20 * weightKg) * (serviceType === "express" ? 1.5 : 1))` (e.g., `2 kg` express = `₹135`), generates `SP-...` `trackingId`, forces `status: "booked"` and `customerId: req.user.id`, and rejects missing/non-operational hubs (`400`) or invalid weights (`400`, via `validateParcel` before DB queries).
+- **Atomic Cancellation (`PATCH /api/v1/parcels/:id/cancel`):** Restricted to the parcel owner (`403` otherwise) and only when `status === "booked"` (`400` otherwise), using `Parcel.findOneAndUpdate({ _id, customerId, status: "booked" }, { $set: { status: "cancelled" } }, { returnDocument: "after" })`.
+- **Atomic Status Progression (`PATCH /api/v1/parcels/:id/status`):** Agent-only progression along `["booked", "in-transit", "out-for-delivery", "delivered"]`, requiring `nextIndex === currentIndex + 1` (`400` for backward, skipped, repeated, or terminal `delivered`/`cancelled` statuses; `409` on concurrent modification).
+- **Global Error Handler (`backend/middleware/errorHandler.js`):** Maps Mongoose `ValidationError` → `400` (with `errors[]`), MongoDB duplicate key `11000` → `409`, Mongoose `CastError` → `400`, malformed JSON → `400`, and unexpected errors → `500` without exposing raw stack traces.
+
+#### Database Seeding & MongoDB Compass Verification
+
+1. Run the idempotent seed script (inserts the 3 hubs if missing without deleting existing records):
+   ```bash
+   cd backend
+   node scripts/seed.js
+   ```
+   Seeded hubs: `Vadodara Central Hub` (`390001`, `isOperational: true`), `Ahmedabad Main Hub` (`380001`, `isOperational: true`), and `Surat Distribution Hub` (`395003`, `isOperational: false`).
+2. Connect **MongoDB Compass** to `mongodb://127.0.0.1:27017` and inspect database **`swiftparcel`** (`Customer`, `Hub`, `Parcel` collections and their indexes).
+3. Verified Task 4 API & database test results are saved locally in `evidence/task4-tests.txt` (`evidence/` is excluded from Git via `.gitignore`).
 
 ### Task 5
 _Reserved for Task 5 implementation details._

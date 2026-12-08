@@ -26,3 +26,6 @@ pnpm-debug.log*
 # OS and editor artifacts
 .DS_Store
 Thumbs.db
+
+# Local evidence artifacts
+evidence/
