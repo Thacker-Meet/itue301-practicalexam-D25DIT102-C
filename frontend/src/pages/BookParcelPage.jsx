@@ -16,7 +16,6 @@ function BookParcelPage() {
   const [serviceType, setServiceType] = useState('standard')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const [bookedParcel, setBookedParcel] = useState(null)
 
   useEffect(() => {
     let isMounted = true
@@ -119,13 +118,11 @@ function BookParcelPage() {
     const validationError = validateBookingForm()
     if (validationError) {
       setError(validationError)
-      setBookedParcel(null)
       return
     }
 
     setSubmitting(true)
     setError('')
-    setBookedParcel(null)
 
     try {
       const response = await api.post(
@@ -149,11 +146,9 @@ function BookParcelPage() {
         return
       }
 
-      setBookedParcel(createdParcel)
-      setOriginHubId('')
-      setDestinationCity('')
-      setWeightKg('')
-      setServiceType('standard')
+      navigate('/my-parcels', {
+        state: { bookedParcel: createdParcel },
+      })
     } catch (err) {
       if (err.response?.status === 401) {
         logout()
@@ -181,18 +176,6 @@ function BookParcelPage() {
         {error && (
           <div className="alert alert-error" role="alert">
             {error}
-          </div>
-        )}
-
-        {bookedParcel && (
-          <div className="alert alert-success" role="status">
-            <p className="booking-success-title">Parcel booked successfully!</p>
-            <p>
-              <strong>Tracking ID:</strong> {bookedParcel.trackingId}
-            </p>
-            <p>
-              <strong>Charge:</strong> ₹{bookedParcel.charge}
-            </p>
           </div>
         )}
 

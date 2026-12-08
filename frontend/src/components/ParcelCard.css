@@ -1,33 +1,47 @@
 .parcel-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   gap: 0.9rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.parcel-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
 }
 
 .parcel-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.65rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .parcel-tracking-id {
-  font-size: 1.05rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-main);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border);
+  padding: 0.22rem 0.5rem;
+  border-radius: 6px;
+  word-break: break-all;
 }
 
 .status-badge {
   display: inline-block;
-  padding: 0.25rem 0.7rem;
+  padding: 0.25rem 0.72rem;
   border-radius: 9999px;
   color: #ffffff;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   text-transform: capitalize;
   white-space: nowrap;
@@ -56,15 +70,44 @@
 .parcel-card-body {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  font-size: 0.92rem;
-  color: #334155;
+  font-size: 0.9rem;
 }
 
-.parcel-service-row {
+.parcel-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.parcel-row-last {
+  border-bottom: none;
+  padding-bottom: 0.1rem;
+}
+
+.parcel-label {
+  color: var(--text-light);
+  font-weight: 500;
+}
+
+.parcel-value {
+  color: var(--text-main);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.parcel-service-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.parcel-charge {
+  color: var(--text-main);
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .express-tag {
@@ -74,7 +117,7 @@
   background-color: #fef3c7;
   color: #92400e;
   border: 1px solid #fcd34d;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.04em;
 }

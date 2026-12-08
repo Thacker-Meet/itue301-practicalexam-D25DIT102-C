@@ -2,38 +2,43 @@
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 1.75rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--primary);
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: var(--shadow-md);
 }
 
 .agent-card h1 {
-  font-size: 1.65rem;
-  color: #0f172a;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-main);
   margin-bottom: 0.4rem;
 }
 
 .placeholder-box {
-  background-color: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 8px;
   padding: 1.25rem;
 }
 
 .placeholder-box h2 {
-  font-size: 1.1rem;
-  color: #0f172a;
+  font-size: 1.05rem;
+  color: var(--text-main);
   margin-bottom: 0.4rem;
 }
 
 .placeholder-box p {
   font-size: 0.92rem;
-  color: #475569;
+  color: var(--text-muted);
 }
 
 @media (max-width: 640px) {
   .agent-card {
-    padding: 1.25rem;
+    padding: 1.4rem;
   }
 }

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import ParcelCard from '../components/ParcelCard.jsx'
 import { AuthContext } from '../context/AuthContext.jsx'
 import api from '../services/api.js'
@@ -16,7 +16,9 @@ const STATUS_FILTER_OPTIONS = [
 
 function MyParcelsPage() {
   const { token, logout } = useContext(AuthContext)
+  const location = useLocation()
   const navigate = useNavigate()
+  const bookedParcel = location.state?.bookedParcel || null
 
   const [parcels, setParcels] = useState([])
   const [loading, setLoading] = useState(true)
@@ -151,6 +153,13 @@ function MyParcelsPage() {
         </div>
       )}
 
+      {bookedParcel && (
+        <div className="alert alert-success" role="status">
+          <strong>Parcel booked successfully!</strong> Tracking ID:{' '}
+          {bookedParcel.trackingId} &middot; Charge: ₹{bookedParcel.charge}
+        </div>
+      )}
+
       {!loading && !error && filteredParcels.length === 0 && (
         <div className="empty-state">
           <p>No parcels found.</p>
@@ -159,9 +168,10 @@ function MyParcelsPage() {
 
       {!loading && filteredParcels.length > 0 && (
         <div className="parcels-grid">
-          {filteredParcels.map((parcel) => (
+          {filteredParcels.map((parcel, index) => (
             <ParcelCard
               key={parcel.trackingId}
+              parcelNumber={index + 1}
               trackingId={parcel.trackingId}
               destinationCity={parcel.destinationCity}
               weightKg={parcel.weightKg}

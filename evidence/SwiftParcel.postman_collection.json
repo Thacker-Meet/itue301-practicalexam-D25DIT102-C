@@ -469,6 +469,218 @@
           }
         }
       ]
+    },
+    {
+      "name": "5. Task 5 - Cache & Notification Sequence",
+      "item": [
+        {
+          "name": "Step 1: GET Hubs (MISS 1 after server restart)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const xCache = pm.response.headers.get('X-Cache');",
+                  "console.log('MISS 1 -> X-Cache:', xCache, '| Time (ms):', pm.response.responseTime);",
+                  "const data = pm.response.json();",
+                  "if (Array.isArray(data.hubs) && data.hubs[0]?._id) {",
+                  "  pm.collectionVariables.set('hubId', data.hubs[0]._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/hubs",
+              "host": ["{{baseUrl}}"],
+              "path": ["hubs"]
+            }
+          }
+        },
+        {
+          "name": "Step 2: GET Hubs (HIT 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const xCache = pm.response.headers.get('X-Cache');",
+                  "console.log('HIT 1 -> X-Cache:', xCache, '| Time (ms):', pm.response.responseTime);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/hubs",
+              "host": ["{{baseUrl}}"],
+              "path": ["hubs"]
+            }
+          }
+        },
+        {
+          "name": "Step 3: PATCH Hub (Invalidate Cache)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hubs/{{hubId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["hubs", "{{hubId}}"]
+            }
+          }
+        },
+        {
+          "name": "Step 4: GET Hubs (MISS 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const xCache = pm.response.headers.get('X-Cache');",
+                  "console.log('MISS 2 -> X-Cache:', xCache, '| Time (ms):', pm.response.responseTime);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/hubs",
+              "host": ["{{baseUrl}}"],
+              "path": ["hubs"]
+            }
+          }
+        },
+        {
+          "name": "Step 5: GET Hubs (HIT 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const xCache = pm.response.headers.get('X-Cache');",
+                  "console.log('HIT 2 -> X-Cache:', xCache, '| Time (ms):', pm.response.responseTime);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/hubs",
+              "host": ["{{baseUrl}}"],
+              "path": ["hubs"]
+            }
+          }
+        },
+        {
+          "name": "Step 6: PATCH Hub (Invalidate & Restore)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hubs/{{hubId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["hubs", "{{hubId}}"]
+            }
+          }
+        },
+        {
+          "name": "Step 7: GET Hubs (MISS 3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const xCache = pm.response.headers.get('X-Cache');",
+                  "console.log('MISS 3 -> X-Cache:', xCache, '| Time (ms):', pm.response.responseTime);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/hubs",
+              "host": ["{{baseUrl}}"],
+              "path": ["hubs"]
+            }
+          }
+        },
+        {
+          "name": "Step 8: GET Hubs (HIT 3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const xCache = pm.response.headers.get('X-Cache');",
+                  "console.log('HIT 3 -> X-Cache:', xCache, '| Time (ms):', pm.response.responseTime);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/hubs",
+              "host": ["{{baseUrl}}"],
+              "path": ["hubs"]
+            }
+          }
+        },
+        {
+          "name": "Book Parcel - Async Notification Check (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originHubId\": \"{{hubId}}\",\n  \"destinationCity\": \"Ahmedabad\",\n  \"weightKg\": 2,\n  \"serviceType\": \"express\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/parcels",
+              "host": ["{{baseUrl}}"],
+              "path": ["parcels"]
+            }
+          }
+        }
+      ]
     }
   ]
 }

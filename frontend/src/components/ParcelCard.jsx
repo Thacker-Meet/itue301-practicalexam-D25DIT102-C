@@ -9,6 +9,7 @@ const STATUS_CLASS_MAP = {
 }
 
 function ParcelCard({
+  parcelNumber,
   trackingId,
   destinationCity,
   weightKg,
@@ -22,33 +23,41 @@ function ParcelCard({
   return (
     <article className="parcel-card">
       <div className="parcel-card-header">
-        <h3 className="parcel-tracking-id">{trackingId}</h3>
+        <h3 className="parcel-tracking-id">
+          {parcelNumber ? `Parcel #${parcelNumber}` : 'Parcel'}
+        </h3>
         <span className={`status-badge ${badgeColorClass}`}>{status}</span>
       </div>
 
       <div className="parcel-card-body">
-        <p>
-          <strong>Destination:</strong> {destinationCity}
-        </p>
-        <p>
-          <strong>Weight:</strong> {weightKg} kg
-        </p>
-        <p className="parcel-service-row">
-          <strong>Service:</strong> {serviceType}
-          {serviceType === 'express' && (
-            <span className="express-tag">EXPRESS</span>
-          )}
-        </p>
-        <p>
-          <strong>Charge:</strong> ₹{charge}
-        </p>
+        <div className="parcel-row">
+          <span className="parcel-label">Destination</span>
+          <span className="parcel-value">{destinationCity}</span>
+        </div>
+        <div className="parcel-row">
+          <span className="parcel-label">Weight</span>
+          <span className="parcel-value">{weightKg} kg</span>
+        </div>
+        <div className="parcel-row">
+          <span className="parcel-label">Service</span>
+          <span className="parcel-service-value">
+            <span className="parcel-value">{serviceType}</span>
+            {serviceType === 'express' && (
+              <span className="express-tag">EXPRESS</span>
+            )}
+          </span>
+        </div>
+        <div className="parcel-row parcel-row-last">
+          <span className="parcel-label">Charge</span>
+          <span className="parcel-charge">₹{charge}</span>
+        </div>
       </div>
 
       {status === 'booked' && (
         <div className="parcel-card-footer">
           <button
             type="button"
-            className="btn btn-danger"
+            className="btn btn-danger btn-full"
             onClick={() => onCancel(trackingId)}
           >
             Cancel

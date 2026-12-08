@@ -109,8 +109,8 @@ Implemented centralized Axios API integration, real authentication flows, client
 
 - **Axios API Service (`frontend/src/services/api.js`):** Configured with `import.meta.env.VITE_API_URL` and a request interceptor attaching `Authorization: Bearer <token>` from `localStorage` (`swiftparcel_auth`).
 - **Authentication (`frontend/src/pages/LoginPage.jsx`):** Connected `POST /auth/login` and `POST /auth/register` (`name`, `email`, `password`, `phone`, no client role selection), removed all Task 1 mock auth, added loading/error states, and routed agents to `/agent` and customers to `/my-parcels`.
-- **My Parcels (`frontend/src/pages/MyParcelsPage.jsx`):** Fetches `GET /parcels/my` inside `useEffect()`, maintains `parcels`, `loading`, and `error` states, handles HTTP `401` with logout and redirect to `/`, implements render-derived client-side status filtering (`All`, `booked`, `in-transit`, `out-for-delivery`, `delivered`, `cancelled`), and connects `ParcelCard` `onCancel` to `PATCH /parcels/:id/cancel` updating only the matched parcel in state.
-- **Book Parcel (`frontend/src/pages/BookParcelPage.jsx`):** Fetches operational hubs from `GET /hubs` inside `useEffect()`, retains render-derived live charge estimation, validates inputs (`0.1`–`30` kg), and submits `POST /parcels` returning server-generated `trackingId` and `charge`.
+- **My Parcels (`frontend/src/pages/MyParcelsPage.jsx`):** Fetches `GET /parcels/my` inside `useEffect()`, maintains `parcels`, `loading`, and `error` states, handles HTTP `401` with logout and redirect to `/`, displays parcels with sequential card numbering (`Parcel #1`, `Parcel #2`, …), implements render-derived client-side status filtering (`All`, `booked`, `in-transit`, `out-for-delivery`, `delivered`, `cancelled`), and connects `ParcelCard` `onCancel` to `PATCH /parcels/:id/cancel` updating only the matched parcel in state.
+- **Book Parcel (`frontend/src/pages/BookParcelPage.jsx`):** Fetches operational hubs from `GET /hubs` inside `useEffect()`, retains render-derived live charge estimation, validates inputs (`0.1`–`30` kg), submits `POST /parcels`, and redirects to `/my-parcels` showing the booking confirmation (`trackingId` and `charge`).
 - **Lazy Loading (`frontend/src/App.jsx`):** Replaced static `AgentPanel` import with `React.lazy(() => import('./pages/AgentPanel.jsx'))` and `<Suspense fallback={<p>Loading agent tools...</p>}>` inside `<ProtectedRoute requiredRole="agent">`.
 
 #### Backend API Response Contract (for Tasks 3 & 4)
@@ -220,8 +220,40 @@ All three schemas enable `timestamps: true` (`createdAt`, `updatedAt`) and disab
 2. Connect **MongoDB Compass** to `mongodb://127.0.0.1:27017` and inspect database **`swiftparcel`** (`Customer`, `Hub`, `Parcel` collections and their indexes).
 3. Verified Task 4 API & database test results are saved locally in `evidence/task4-tests.txt` (`evidence/` is excluded from Git via `.gitignore`).
 
-### Task 5
-_Reserved for Task 5 implementation details._
+### Task 5: Caching, Event-Driven Asynchronous Processing and Scaling Analysis
+
+Implemented in-memory hub caching using `node-cache` (60-second TTL) and non-blocking event-driven parcel booking notifications using Node.js `EventEmitter`:
+
+- **In-Memory Caching (`backend/config/cache.js`, `backend/controllers/hubController.js`):**
+  - Shared `NodeCache({ stdTTL: 60 })` instance using cache key `"hubs:all"`.
+  - `GET /api/v1/hubs` sets `X-Cache: HIT` when serving from memory without querying MongoDB, and `X-Cache: MISS` when querying MongoDB and storing the result for 60 seconds.
+  - `PATCH /api/v1/hubs/:id` calls `cache.del("hubs:all")` only after the MongoDB update succeeds so subsequent `GET /api/v1/hubs` requests return `X-Cache: MISS` with updated data, followed by `X-Cache: HIT`.
+- **Event-Driven Notifications (`backend/events/parcelEvents.js`, `backend/listeners/notificationListener.js`, `backend/server.js`, `backend/controllers/parcelController.js`):**
+  - `ParcelEvents` extends Node's `EventEmitter` and exports a single shared `parcelEvents` instance.
+  - `notificationListener.js` is imported once in `server.js` at startup and handles `"parcel-booked"` with `{ trackingId, destinationCity, customerEmail }`, logging `[NOTIFY] start`, waiting asynchronously for 2 seconds, logging `[NOTIFY] done`, and catching errors safely without crashing Express.
+  - `POST /api/v1/parcels` emits `"parcel-booked"` after saving to MongoDB and returns HTTP `201` immediately without awaiting the 2-second notification delay (verified live at `21 ms` server response time before `[NOTIFY] done` ~`2.015` seconds later; console evidence saved locally in `evidence/task5-notification-logs.txt`).
+
+#### Cache Performance Table (Postman Measurements)
+
+Follow the 9-step measurement sequence in Postman (`5. Task 5 - Cache & Notification Sequence` in `evidence/SwiftParcel.postman_collection.json`) after restarting the backend to clear the cache, recording only the 3 `MISS` and 3 `HIT` `GET /api/v1/hubs` response times within the 60-second TTL window:
+
+| Request | MISS response time (ms) | HIT response time (ms) |
+|---|---|---|
+| Request 1 | Pending manual Postman measurement | Pending manual Postman measurement |
+| Request 2 | Pending manual Postman measurement | Pending manual Postman measurement |
+| Request 3 | Pending manual Postman measurement | Pending manual Postman measurement |
+| Average | Pending (`(R1 + R2 + R3) / 3`) | Pending (`(R1 + R2 + R3) / 3`) |
+
+> **Formula:** `Average = (Request 1 + Request 2 + Request 3) / 3`
+>
+> **Interpretation:** Replace the pending cells above with the actual Postman response times once measured; a cache `HIT` avoids querying MongoDB by serving `"hubs:all"` directly from in-memory `node-cache`.
+
+#### Scaling Analysis
+
+- When SwiftParcel runs three backend instances behind a load balancer, each node-cache instance maintains a separate cache, which can cause inconsistent or stale hub data.
+- Replace node-cache with a shared Redis cache so all backend instances use the same cached data and invalidation mechanism.
+- The in-process EventEmitter cannot reliably share events across instances, and pending notifications may be lost if an instance crashes; replace it with a durable message queue such as RabbitMQ or Redis with BullMQ and separate workers.
+- Externalizing cache and background processing supports stateless API instances, allowing horizontal scaling without depending on individual server memory.
 
 ---
 

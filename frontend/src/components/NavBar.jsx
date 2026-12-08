@@ -21,7 +21,10 @@ function NavBar() {
     <header className="navbar">
       <div className="navbar-inner">
         <Link to={token ? '/my-parcels' : '/'} className="navbar-brand">
-          SwiftParcel
+          <span className="brand-badge" aria-hidden="true">
+            SP
+          </span>
+          <span>SwiftParcel</span>
         </Link>
 
         {token && (
